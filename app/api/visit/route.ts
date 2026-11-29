@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse, after } from "next/server";
+import type { Types } from "mongoose";
 import { connectDB } from "@/lib/mongodb";
 import ShortLink from "@/models/ShortLink";
 import User from "@/models/User";
@@ -68,12 +69,17 @@ export async function POST(request: NextRequest) {
     }
 
     const outcome = data.outcome === "skipped" ? "skipped" : "shared";
-    const { latitude, longitude, accuracy, altitude } = data;
 
-    if (
-      outcome === "shared" &&
-      (!inRange(latitude, -90, 90) || !inRange(longitude, -180, 180))
-    ) {
+    const latitude =
+      outcome === "shared" && inRange(data.latitude, -90, 90) ? data.latitude : null;
+    const longitude =
+      outcome === "shared" && inRange(data.longitude, -180, 180) ? data.longitude : null;
+    const accuracy =
+      outcome === "shared" && inRange(data.accuracy, 0, 100000) ? data.accuracy : null;
+    const altitude =
+      outcome === "shared" && inRange(data.altitude, -1000, 100000) ? data.altitude : null;
+
+    if (outcome === "shared" && (latitude === null || longitude === null)) {
       return bad("Invalid coordinates");
     }
 
@@ -81,7 +87,7 @@ export async function POST(request: NextRequest) {
 
     const owner = await User.findOne({ uniqueCode: userCode })
       .select("_id")
-      .lean();
+      .lean<{ _id: Types.ObjectId } | null>();
     if (!owner) return bad("Link not found", 404);
 
     const link = await ShortLink.findOne({
@@ -100,10 +106,10 @@ export async function POST(request: NextRequest) {
       code: link.code,
       outcome,
       // Location is only ever stored when the visitor chose to share it.
-      latitude: outcome === "shared" ? latitude : null,
-      longitude: outcome === "shared" ? longitude : null,
-      accuracy: outcome === "shared" && inRange(accuracy, 0, 100000) ? accuracy : null,
-      altitude: outcome === "shared" && inRange(altitude, -1000, 100000) ? altitude : null,
+      latitude,
+      longitude,
+      accuracy,
+      altitude,
       device: detectDevice(userAgent),
       browser: detectBrowser(userAgent),
       os: detectOS(userAgent),
@@ -115,9 +121,11 @@ export async function POST(request: NextRequest) {
     });
 
     // Resolve a readable place name without delaying the visitor's redirect.
-    if (outcome === "shared") {
+    if (outcome === "shared" && latitude !== null && longitude !== null) {
+      const lat = latitude;
+      const lng = longitude;
       after(async () => {
-        const place = await reverseGeocode(latitude as number, longitude as number);
+        const place = await reverseGeocode(lat, lng);
         if (place) await Visit.updateOne({ _id: visit._id }, { $set: place });
       });
     }
