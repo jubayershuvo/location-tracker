@@ -33,12 +33,16 @@ export default function VisitGate({ userCode, code, destination }: Props) {
       return;
     }
 
+    // Start gathering device details immediately, alongside the location
+    // request, instead of waiting until a position comes back.
+    const deviceDetailsPromise = gatherDeviceDetails();
+
     navigator.geolocation.getCurrentPosition(
       async (position) => {
         setStatus("saving");
 
         try {
-          const deviceDetails = await gatherDeviceDetails();
+          const deviceDetails = await deviceDetailsPromise;
 
           await Promise.race([
             fetch("/api/visit", {
@@ -59,7 +63,7 @@ export default function VisitGate({ userCode, code, destination }: Props) {
               }),
               keepalive: true,
             }),
-            sleep(3000),
+            sleep(2000),
           ]);
         } catch {
           /* saving failed — still continue */
@@ -68,7 +72,12 @@ export default function VisitGate({ userCode, code, destination }: Props) {
         window.location.replace(destination);
       },
       deny,
-      { enableHighAccuracy: true, timeout: 60000, maximumAge: 0 }
+      // enableHighAccuracy:false lets phones use network/cell positioning
+      // instead of waiting for a GPS fix — usually near-instant instead of
+      // several seconds to a minute, at the cost of coarser coordinates
+      // (tens to hundreds of metres instead of a few). maximumAge lets the
+      // browser reuse a position it already has from the last 30s.
+      { enableHighAccuracy: false, timeout: 8000, maximumAge: 30000 }
     );
   }, [userCode, code, destination]);
 
