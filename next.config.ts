@@ -1,7 +1,6 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
   experimental: {
     agentFeedback: true,
   },
@@ -12,6 +11,18 @@ const nextConfig: NextConfig = {
         as: "*.css",
       },
     },
+  },
+  // Old URLs from the password-based version keep working.
+  async redirects() {
+    return [
+      { source: "/signup", destination: "/signin", permanent: false },
+      { source: "/links", destination: "/dashboard/links", permanent: false },
+      {
+        source: "/link/:code",
+        destination: "/dashboard/links/:code",
+        permanent: false,
+      },
+    ];
   },
 };
 

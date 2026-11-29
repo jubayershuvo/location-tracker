@@ -13,7 +13,7 @@ export async function GET(request: NextRequest) {
 
     await connectDB();
 
-    const user = await User.findById(payload.userId).select("-password");
+    const user = await User.findById(payload.userId);
 
     if (!user) {
       return NextResponse.json({ error: "User not found" }, { status: 404 });
@@ -24,7 +24,8 @@ export async function GET(request: NextRequest) {
         id: user._id.toString(),
         name: user.name,
         email: user.email,
-        username: user.username,
+        avatar: user.avatar ?? "",
+        uniqueCode: user.uniqueCode ?? "",
       },
     });
   } catch (error) {

@@ -8,11 +8,12 @@ export function proxy(request: NextRequest) {
   const isAuthenticated = !!verifyTokenFromCookie(token);
   const pathname = request.nextUrl.pathname;
 
-  const isAuthPage = pathname === "/signin" || pathname === "/signup";
-  const isProtected = pathname === "/links" || pathname.startsWith("/link/");
+  const isAuthPage = pathname === "/signin";
+  const isProtected =
+    pathname === "/dashboard" || pathname.startsWith("/dashboard/");
 
   if (isAuthenticated && isAuthPage) {
-    return NextResponse.redirect(new URL("/links", request.url));
+    return NextResponse.redirect(new URL("/dashboard", request.url));
   }
 
   if (!isAuthenticated && isProtected) {
@@ -23,5 +24,5 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/links", "/link/:path*", "/signin", "/signup"],
+  matcher: ["/dashboard/:path*", "/signin"],
 };

@@ -1,28 +1,16 @@
-import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import type { NextRequest } from "next/server";
 
 const JWT_SECRET: string = process.env.JWT_SECRET!;
 
 if (!JWT_SECRET) {
-  throw new Error("Please define JWT_SECRET in .env");
+  throw new Error("Please define JWT_SECRET in .env.local");
 }
 
 export type TokenPayload = {
   userId: string;
   email: string;
 };
-
-export async function hashPassword(password: string): Promise<string> {
-  return bcrypt.hash(password, 12);
-}
-
-export async function comparePassword(
-  plain: string,
-  hash: string
-): Promise<boolean> {
-  return bcrypt.compare(plain, hash);
-}
 
 export function signToken(payload: TokenPayload): string {
   return jwt.sign(payload, JWT_SECRET, { expiresIn: "7d" });
@@ -44,15 +32,11 @@ export function verifyTokenFromCookie(
   }
 }
 
-/**
- * Read the session token from a NextRequest and return the decoded payload.
- * Returns null when there is no valid session.
- */
+/** Read the session token from a request and return the decoded payload. */
 export function authenticateRequest(
   request: NextRequest
 ): TokenPayload | null {
-  const token = request.cookies.get("token")?.value;
-  return verifyTokenFromCookie(token);
+  return verifyTokenFromCookie(request.cookies.get("token")?.value);
 }
 
 export function authCookieOptions(token?: string) {
