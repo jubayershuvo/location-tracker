@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 
 // Share previews and search engines shouldn't index or cache these.
 export const metadata: Metadata = {
-  title: "Continue to link",
+  title: "Continue to get link",
   robots: { index: false, follow: false },
 };
 
