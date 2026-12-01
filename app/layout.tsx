@@ -14,8 +14,8 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: {
-    default: "Tracker — short links with visitor locations",
-    template: "%s · Tracker",
+    default: "Link Share — short links with visitor locations",
+    template: "%s · Link Share",
   },
   description:
     "Create your own short links and see where the people who open them are — with their permission.",
